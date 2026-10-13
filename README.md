@@ -62,7 +62,7 @@ Prices in ₹, `Rs.` and `INR` formats are recognised, including Indian digit gr
 
 ### From the Chrome Web Store
 
-*Coming soon.*
+**[➜ Add to Chrome from the Chrome Web Store](https://chromewebstore.google.com/detail/jdnfopjffeggehgedjcocgbcodhokmbh)** (free)
 
 ## How to use
 
