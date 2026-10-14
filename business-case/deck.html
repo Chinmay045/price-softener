@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Price Softener Business Case</title>
+<style>
+  @page { size: 1920px 1080px; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --green: #2f6f4f; --green-dark: #1f4d37; --green-soft: #e6f0ea; --green-bright: #3fa36b;
+    --ink: #1a1f24; --muted: #5d6873; --line: #dfe4e8; --card: #f5f7f8;
+    --red: #d64538; --red-soft: #fdecea; --amber: #e8900c; --amber-soft: #fff4e2; --blue: #2c6fd6; --blue-soft: #e8f0fc;
+  }
+  html, body { background: #fff; color: var(--ink); font-family: "Segoe UI", system-ui, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .slide { position: relative; width: 1920px; height: 1080px; padding: 64px 80px 56px; overflow: hidden; page-break-after: always; break-after: page; background: #fff; }
+  .slide:last-child { page-break-after: auto; break-after: auto; }
+  h1 { font-size: 54px; font-weight: 800; letter-spacing: -0.5px; line-height: 1.1; }
+  h2 { font-size: 30px; font-weight: 700; color: var(--green); margin-bottom: 14px; }
+  h3 { font-size: 23px; font-weight: 700; margin-bottom: 8px; }
+  p, li { font-size: 21px; line-height: 1.5; }
+  .muted { color: var(--muted); }
+  .small { font-size: 17px; line-height: 1.45; }
+  .tiny { font-size: 14.5px; line-height: 1.4; color: var(--muted); }
+  ul { padding-left: 26px; } li { margin-bottom: 6px; }
+  b { font-weight: 700; }
+  .grid { display: grid; gap: 28px; }
+  .card { background: var(--card); border-radius: 18px; padding: 26px 28px; }
+  .card.green { background: var(--green-soft); }
+  .card.amber { background: var(--amber-soft); }
+  .card.red { background: var(--red-soft); }
+  .card.blue { background: var(--blue-soft); }
+  .card.dark { background: var(--ink); color: #fff; }
+  .card.dark p { color: #d7dde2; }
+  .bar-left { border-left: 6px solid var(--green); }
+  .stat { font-size: 50px; font-weight: 800; color: var(--green); line-height: 1; }
+  .stat-label { font-size: 18px; color: var(--muted); margin-top: 8px; line-height: 1.35; }
+  .pill { display: inline-block; padding: 5px 14px; border-radius: 999px; font-size: 15px; font-weight: 700; margin-right: 6px; }
+  .pill.g { background: var(--green-bright); color: #fff; } .pill.a { background: var(--amber); color: #fff; } .pill.r { background: var(--red); color: #fff; } .pill.gray { background: #9aa4ad; color: #fff; }
+  .pill.lg { background: var(--green-soft); color: var(--green-dark); } .pill.lb { background: var(--blue-soft); color: var(--blue); } .pill.la { background: var(--amber-soft); color: #a05f00; }
+  .sources { position: absolute; left: 80px; right: 80px; bottom: 26px; font-size: 13.5px; color: var(--muted); }
+  .sources a { color: var(--green); }
+  .pageno { position: absolute; right: 80px; top: 30px; font-size: 15px; color: #9aa4ad; font-weight: 600; letter-spacing: .5px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { background: var(--ink); color: #fff; text-align: left; font-size: 18px; padding: 14px 16px; }
+  td { font-size: 17px; line-height: 1.4; padding: 14px 16px; vertical-align: top; border-bottom: 1px solid var(--line); }
+  tr:nth-child(even) td { background: #f8fafb; }
+  td.rowh { font-weight: 700; width: 18%; }
+  .quote { font-size: 21px; font-style: italic; line-height: 1.45; }
+  .arrow { font-size: 34px; color: var(--green-bright); align-self: center; text-align: center; }
+  img.shot { width: 100%; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.12); display: block; }
+
+  /* cover */
+  .cover { background: linear-gradient(125deg, #14231b 0%, #1f4d37 45%, #2f6f4f 75%, #3fa36b 100%); color: #fff; display: flex; flex-direction: column; justify-content: center; padding-left: 140px; }
+  .cover .logo { width: 96px; height: 96px; border-radius: 22px; box-shadow: 0 0 0 3px rgba(255,255,255,.3); }
+  .cover .intro { font-size: 36px; letter-spacing: 2px; margin-top: 44px; color: #d8ebe0; }
+  .cover h1 { font-size: 112px; color: #fff; margin-top: 6px; }
+  .cover h1 em { font-style: normal; color: #9fe0b8; }
+  .cover .tag { font-size: 34px; font-style: italic; margin-top: 30px; color: #e7f3ec; }
+  .cover .by { font-size: 21px; margin-top: 40px; color: #b9d6c5; }
+  .cover .live { display: inline-block; margin-top: 22px; padding: 10px 20px; border-radius: 999px; background: rgba(255,255,255,.14); font-size: 19px; font-weight: 600; }
+
+  /* tree */
+  .tree { display: grid; grid-template-columns: 230px 40px 250px 40px 270px 40px 290px; align-items: start; }
+  .node { border-radius: 12px; padding: 14px 14px; font-size: 16.5px; line-height: 1.3; text-align: center; margin-bottom: 14px; border: 1.5px solid var(--line); background: #fff; }
+  .node.root { background: var(--ink); color: #fff; font-weight: 700; font-size: 19px; padding: 24px 16px; border: none; }
+  .node.worth { border-color: #9fd3b2; background: #f0f9f3; }
+  .node.goal { background: var(--red); color: #fff; font-weight: 700; border: none; }
+  .node.no { color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 8px; margin-right: 22px; font-size: 15px; color: var(--muted); }
+  .legend i { width: 16px; height: 16px; border-radius: 4px; display: inline-block; }
+
+  /* persona */
+  .avatar { width: 92px; height: 92px; border-radius: 50%; background: var(--green); color: #fff; font-size: 34px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex: none; }
+</style>
+</head>
+<body>
+
+<!-- 1. COVER -->
+<section class="slide cover">
+  <img class="logo" src="../icons/icon128.png" alt="">
+  <div class="intro">Introducing</div>
+  <h1>Price <em>Softener</em></h1>
+  <div class="tag">"Gift them the phone, not the price shock."</div>
+  <div class="by">Business Case | Chrome Extension | Chinmay K Sandur</div>
+  <div><span class="live">● Live on the Chrome Web Store · Oct 2026 · Free</span></div>
+</section>
+
+<!-- 2. MARKET -->
+<section class="slide">
+  <div class="pageno">02</div>
+  <h1>The market: Indians spend big on family, and phones keep getting pricier</h1>
+  <p class="muted" style="margin-top:14px;max-width:1500px">Price Softener is a Chrome extension for one moment in Indian family life: choosing an expensive gift for parents or grandparents, who often refuse it once they see the price.</p>
+
+  <div class="grid" style="grid-template-columns:repeat(4,1fr);margin-top:34px">
+    <div class="card green"><div class="stat">US$282</div><div class="stat-label">Record average smartphone price in India in 2025, up 8% year on year (IDC)</div></div>
+    <div class="card green"><div class="stat">152M</div><div class="stat-label">Smartphones shipped in India in 2025. Volume flat, prices rising (IDC)</div></div>
+    <div class="card green"><div class="stat">95%</div><div class="stat-label">of festive shoppers also buy for family members (Times Wishlist survey)</div></div>
+    <div class="card green"><div class="stat">₹52,000</div><div class="stat-label">Average festive gifting spend, up 49% on the previous year (Times Wishlist survey)</div></div>
+  </div>
+
+  <div class="grid" style="grid-template-columns:1.15fr 1fr;margin-top:34px">
+    <div>
+      <h2>Why this market, why now</h2>
+      <ul>
+        <li><b>Bigger price tags, bigger sticker shock.</b> The phone parents are offered keeps getting more expensive, while their reference price is the phone they bought years ago.</li>
+        <li><b>Gifting is a family affair.</b> Festive spending is mostly shared with family, and parents usually join the decision, so they see the price.</li>
+        <li><b>Electronics carts are already fragile.</b> About 70% of electronics carts in India are abandoned (ECDB). A family veto is one more reason a purchase never happens.</li>
+        <li><b>Nothing solves it today.</b> No shopping site or extension helps the buyer get past the price objection. People tear off price tags or lie about discounts.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>What Price Softener is</h2>
+      <div class="card bar-left" style="background:#fff;border:1.5px solid var(--line);border-left:6px solid var(--green)">
+        <p>A Chrome extension that <b>shows a lower price on product pages, only on the buyer's own screen</b>, so the family can talk about the product, not the price.</p>
+        <p style="margin-top:12px">The real price <b>always</b> shows at checkout and payment. Nothing about the order changes.</p>
+        <div style="margin-top:16px"><span class="pill lg">10 Indian stores</span><span class="pill lb">0–90% slider</span><span class="pill la">No data collected</span></div>
+      </div>
+      <div class="card" style="margin-top:20px">
+        <h3>Cost to launch</h3>
+        <p class="small">₹450 one-time Chrome Web Store fee. ₹0 hosting: everything runs in the browser, so serving each extra user costs nothing.</p>
+      </div>
+    </div>
+  </div>
+  <div class="sources">Sources: <a href="https://www.idc.com/resource-center/press-releases/india-smartphone-market-2025-2026/">IDC, India smartphone market 2025</a> · <a href="https://www.afaqs.com/companies/times-wishlist-is-back-with-its-5th-edition-10060991">Times Wishlist festive survey (afaqs)</a> · <a href="https://ecdb.com/resources/sample-data/market/in/electronics">ECDB, India electronics e-commerce</a> · ₹450 ≈ US$5 developer fee</div>
+</section>
+
+<!-- 3. USERS & RESEARCH -->
+<section class="slide">
+  <div class="pageno">03</div>
+  <h1>Who it's for, and what we know (and don't) yet</h1>
+  <div class="grid" style="grid-template-columns:1fr 1fr 1fr;margin-top:34px">
+    <div class="card">
+      <h2>How we researched it</h2>
+      <ul class="small">
+        <li><b>Founder's own problem:</b> trying to buy a phone for parents and hitting the "too expensive, return it" reaction</li>
+        <li><b>Secondary data:</b> IDC smartphone pricing, festive gifting surveys, e-commerce benchmarks</li>
+        <li><b>Building and launching:</b> testing the extension on real Amazon.in pages, plus the Chrome Web Store review</li>
+      </ul>
+      <p class="tiny" style="margin-top:14px">No survey has been run yet, so this deck does not claim any user percentages of its own. A 50-person survey is the first next step (slide 9).</p>
+    </div>
+    <div class="card">
+      <h2>Who we are building for</h2>
+      <p class="small"><b>Primary buyer:</b> working professionals, roughly 22–35, earning in a city, buying gifts for parents or grandparents back home.</p>
+      <p class="small" style="margin-top:10px"><b>Shops on:</b> a laptop with Chrome, often sitting with the family during visits or festivals.</p>
+      <p class="small" style="margin-top:10px"><b>Buys:</b> phones, TVs, appliances, watches: anything where the price starts a debate.</p>
+      <p class="tiny" style="margin-top:14px">Segment is our hypothesis, to be confirmed with the survey.</p>
+    </div>
+    <div class="card">
+      <h2>What we hear at home</h2>
+      <p class="quote">"₹1,29,999?! Our old phone works fine."</p>
+      <p class="quote" style="margin-top:12px">"Don't waste money on us."</p>
+      <p class="quote" style="margin-top:12px">"Itna mehenga kyun liya?"</p>
+      <p class="tiny" style="margin-top:14px">Common reactions in Indian families, shown as illustrations, not survey quotes.</p>
+    </div>
+  </div>
+  <div class="grid" style="grid-template-columns:1fr 1fr;margin-top:30px">
+    <div class="card amber">
+      <h2 style="color:#a05f00">Top reasons a gift stalls (our hypotheses)</h2>
+      <ol class="small" style="padding-left:24px">
+        <li>Parents anchor on what they paid years ago, so any modern price feels absurd</li>
+        <li>They feel guilty about the child spending on them</li>
+        <li>The buyer gives up and picks a cheaper, worse product</li>
+      </ol>
+    </div>
+    <div class="card green">
+      <h2>What the buyer really wants</h2>
+      <ol class="small" style="padding-left:24px">
+        <li>Parents choose the product they genuinely like</li>
+        <li>The conversation stays on features, not cost</li>
+        <li>To stay honest with themselves: they always know and pay the real price</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- 4. BUSINESS GOAL -> PRODUCT GOALS -->
+<section class="slide">
+  <div class="pageno">04</div>
+  <div class="grid" style="grid-template-columns:1.25fr 0.85fr;gap:48px">
+    <div>
+      <h1>How a business goal turns into product goals</h1>
+      <div class="tree" style="margin-top:40px">
+        <div><div class="node root">Make Price Softener a product people rely on, and can sustain itself</div><div class="tiny" style="text-align:center">Business goal</div></div>
+        <div class="arrow">→</div>
+        <div>
+          <div class="node">More people install it</div>
+          <div class="node">More people keep using it</div>
+          <div class="node">Some revenue per user</div>
+        </div>
+        <div class="arrow">→</div>
+        <div>
+          <div class="node worth">↑ Store page visits ✓</div>
+          <div class="node worth">↑ Visits that become installs ✓</div>
+          <div class="node worth">↑ Weekly users in festive season ✓</div>
+          <div class="node no">↑ Users outside India ✗</div>
+          <div class="node worth">↑ Star rating ✓</div>
+          <div class="node no">↑ Paid features in v1 ✗</div>
+        </div>
+        <div class="arrow">→</div>
+        <div>
+          <div class="node goal">↑ People install it before a gifting moment</div>
+          <div class="node goal">↑ People keep it after the gift is bought</div>
+          <div class="node goal">↑ People recommend it (ratings, shares)</div>
+          <div class="node">↑ People upgrade to Pro (later)</div>
+        </div>
+      </div>
+      <div class="legend" style="margin-top:22px">
+        <span><i style="background:var(--red)"></i>Product goal we are chasing</span>
+        <span><i style="background:#f0f9f3;border:1.5px solid #9fd3b2"></i>Worth doing</span>
+        <span><i style="background:#fff;border:1.5px solid var(--line)"></i>Not for now</span>
+      </div>
+    </div>
+    <div>
+      <div class="card amber" style="margin-top:6px">
+        <h2 style="color:var(--red)">The business goal we are chasing</h2>
+        <p style="font-size:24px;font-weight:700">"Be the extension Indian families install every gifting season, and keep."</p>
+      </div>
+      <p class="small" style="margin-top:22px">An extension has no checkout of its own. It grows when people <b>install</b>, <b>keep</b> and <b>recommend</b> it. Revenue only becomes possible once enough people rely on it, so v1 focuses on those three before money.</p>
+      <div class="card bar-left" style="margin-top:22px">
+        <h3>Why gifting seasons matter</h3>
+        <p class="small">Use is seasonal: Diwali, Rakhi, Mother's and Father's Day, birthdays and anniversaries. The real test is whether people <b>keep it installed between</b> those moments.</p>
+      </div>
+      <div class="card green" style="margin-top:22px">
+        <p class="small"><b>How this shaped the product:</b> every v1 feature serves one job: get the family past the price objection, without ever hiding the real price from the buyer.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5. PROBLEM DEEP-DIVE -->
+<section class="slide">
+  <div class="pageno">05</div>
+  <h1>A closer look at the problem</h1>
+  <div class="grid" style="grid-template-columns:1fr 1fr 0.9fr;margin-top:30px;gap:26px">
+    <div>
+      <h2>Why solve it now?</h2>
+      <p class="small">Smartphone prices in India hit a record in 2025 (US$282 on average, +8%) while volumes stayed flat (IDC). Families are being asked to accept higher prices for the same "just a phone".</p>
+      <p class="small" style="margin-top:12px">Festive gifting is growing (₹52,000 average, +49%), and almost everyone shops for family. Every festival, millions of buyers face the same conversation.</p>
+      <h2 style="margin-top:22px">How do we know it's real?</h2>
+      <ul class="small">
+        <li>People already work around it offline: tearing off price tags, saying "it was on sale", hiding bills</li>
+        <li>Shopping sites are built to show prices loudly. None offer a "browse with family" view</li>
+        <li>No Chrome extension in India does this today</li>
+      </ul>
+    </div>
+    <div>
+      <div class="card" style="padding:24px 26px">
+        <div style="display:flex;gap:20px;align-items:center">
+          <div class="avatar">RK</div>
+          <div><h3 style="margin:0">Rohan Kulkarni, 28</h3><p class="small muted">Product analyst · Pune · parents in Hubballi</p></div>
+        </div>
+        <p class="small" style="margin-top:16px">Rohan visits home every Diwali. This year he wants to replace his father's 6-year-old phone. Every time they browse together, his father sees ₹70,000+ and shuts it down: "Mine still works."</p>
+        <div class="grid" style="grid-template-columns:1fr 1fr;gap:16px;margin-top:16px">
+          <div><h3 style="font-size:19px">Goals</h3><ul class="small"><li>Father picks the phone he actually likes</li><li>Avoid the guilt argument</li><li>Pay the real price himself</li></ul></div>
+          <div><h3 style="font-size:19px">Pain points</h3><ul class="small"><li>Price ends the conversation</li><li>Ends up buying a cheaper, worse phone</li><li>Hates lying about discounts</li></ul></div>
+        </div>
+      </div>
+      <p class="tiny" style="margin-top:8px">Persona is illustrative, built from the founder's own experience.</p>
+    </div>
+    <div>
+      <h2>What people do today</h2>
+      <table>
+        <tr><th>Workaround</th><th>Problem</th></tr>
+        <tr><td><b>Buy secretly</b>, surprise them</td><td>Parents can't choose; often the wrong product</td></tr>
+        <tr><td><b>"It was 60% off"</b></td><td>A lie that's easy to catch</td></tr>
+        <tr><td><b>Hide the screen</b> at the price</td><td>Awkward; kills the shared browsing</td></tr>
+        <tr><td><b>Buy cheaper</b></td><td>Worse gift, regret later</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="card dark" style="margin-top:26px;padding:22px 30px">
+    <p style="font-size:15px;letter-spacing:1.5px;color:#9fe0b8;font-weight:700">JOB TO BE DONE</p>
+    <p style="font-size:24px;color:#fff;margin-top:6px">When I'm choosing an expensive gift together with my parents, I want them to focus on what they like instead of what it costs, <b>without me losing sight of the real price</b>, so they accept a gift they'll truly enjoy.</p>
+  </div>
+  <div class="sources">Sources: <a href="https://www.idc.com/resource-center/press-releases/india-smartphone-market-2025-2026/">IDC, India smartphone market 2025</a> · <a href="https://www.afaqs.com/companies/times-wishlist-is-back-with-its-5th-edition-10060991">Times Wishlist festive survey (afaqs)</a></div>
+</section>
+
+<!-- 6. TWO SOLUTIONS -->
+<section class="slide">
+  <div class="pageno">06</div>
+  <h1>Two possible solutions, and which one to build</h1>
+  <div class="grid" style="grid-template-columns:1fr 1fr 1.25fr;margin-top:30px;gap:26px">
+    <div class="card" style="padding:0;overflow:hidden">
+      <div style="background:var(--green);color:#fff;padding:16px 24px;font-size:23px;font-weight:700">A · Price Softener</div>
+      <div style="padding:20px 24px">
+        <p class="small"><b>Show a softer price on the page while browsing together</b></p>
+        <ul class="small" style="margin-top:8px">
+          <li>Lowers every price on supported stores by a % you choose</li>
+          <li>Natural-looking prices (₹73,999)</li>
+          <li>One shortcut to flip soft ↔ real</li>
+          <li>Checkout always real</li>
+        </ul>
+        <p class="small" style="margin-top:10px"><b>What it fixes:</b> the family browses and chooses normally, and the price never derails it.</p>
+        <div style="margin-top:12px"><span class="pill lg">Works in the moment</span><span class="pill lb">Zero setup</span></div>
+      </div>
+    </div>
+    <div class="card" style="padding:0;overflow:hidden">
+      <div style="background:var(--amber);color:#fff;padding:16px 24px;font-size:23px;font-weight:700">B · Gift Link</div>
+      <div style="padding:20px 24px">
+        <p class="small"><b>Send parents a price-free shortlist to choose from</b></p>
+        <ul class="small" style="margin-top:8px">
+          <li>Buyer picks 3–5 products</li>
+          <li>Extension creates a shareable page with photos and features, no prices</li>
+          <li>Parents vote on WhatsApp</li>
+          <li>Buyer purchases the winner</li>
+        </ul>
+        <p class="small" style="margin-top:10px"><b>What it fixes:</b> works when the family is far away and on phones.</p>
+        <div style="margin-top:12px"><span class="pill la">Remote families</span><span class="pill lb">Mobile friendly</span></div>
+      </div>
+    </div>
+    <div>
+      <table>
+        <tr><th>How they compare</th><th>A · Price Softener</th><th>B · Gift Link</th></tr>
+        <tr><td class="rowh">Reach</td><td><span class="pill a">Medium</span><br>Desktop Chrome users shopping together</td><td><span class="pill g">High</span><br>Anyone with WhatsApp, including mobile-only parents</td></tr>
+        <tr><td class="rowh">Fixes the core moment</td><td><span class="pill g">High</span><br>Works live, while parents look at the real store page</td><td><span class="pill a">Medium</span><br>Parents see a curated page, not the store; feels like a quiz</td></tr>
+        <tr><td class="rowh">Confidence</td><td><span class="pill g">High</span><br>Built, tested on live Amazon.in pages, approved by Chrome</td><td><span class="pill gray">Low</span><br>Untested; needs a server and product data</td></tr>
+        <tr><td class="rowh">Cost to build and run</td><td><span class="pill g">Low</span><br>Runs fully in the browser; ₹0 running cost</td><td><span class="pill r">Higher</span><br>Hosting, link storage, scraping product data, privacy work</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="card dark" style="margin-top:28px;padding:24px 32px">
+    <p style="font-size:24px;color:#fff">We are going with <b style="color:#9fe0b8">A · Price Softener</b>. It solves the moment that matters most (browsing together), costs nothing to run and is already live. <b>Gift Link</b> becomes the v2 answer for families who live apart.</p>
+  </div>
+</section>
+
+<!-- 7. SOLUTION + MVP -->
+<section class="slide">
+  <div class="pageno">07</div>
+  <h1>Solution chosen: Price Softener v1.0</h1>
+  <p class="muted" style="margin-top:10px;font-size:21px">What it does, what shipped in the MVP, and what comes later</p>
+  <div class="grid" style="grid-template-columns:0.95fr 1.25fr;gap:40px;margin-top:28px">
+    <div>
+      <h2>What the user can do</h2>
+      <table>
+        <tr><td class="rowh" style="width:42%">Soften prices</td><td>0–90% slider; every open tab updates instantly</td></tr>
+        <tr><td class="rowh">Keep it believable</td><td>Rounded endings (₹96,999); M.R.P. and "% off" stay consistent</td></tr>
+        <tr><td class="rowh">Leave small amounts alone</td><td>Prices under ₹1,000 (adjustable) stay real</td></tr>
+        <tr><td class="rowh">Flip instantly</td><td>Alt + Shift + H toggles soft ↔ real</td></tr>
+        <tr><td class="rowh">Always pay the truth</td><td>Checkout, address and payment pages always real; cannot be turned off</td></tr>
+        <tr><td class="rowh">Stay private</td><td>No account, no tracking, nothing leaves the browser</td></tr>
+      </table>
+      <div class="grid" style="grid-template-columns:1fr 1fr;gap:18px;margin-top:22px">
+        <div class="card green"><h3>Shipped (MVP)</h3><p class="small">10 Indian stores · slider · rounding · threshold · shortcut · real checkout</p></div>
+        <div class="card"><h3>Later</h3><p class="small">Per-person presets · Gift Link · Edge and Firefox · more stores</p></div>
+      </div>
+    </div>
+    <div>
+      <img class="shot" src="../store/screenshots/1-hero.png" alt="Product page with softened price and the extension popup">
+      <div class="grid" style="grid-template-columns:1fr 1fr;gap:20px;margin-top:20px">
+        <img class="shot" src="../store/screenshots/2-settings.png" alt="Settings popup">
+        <img class="shot" src="../store/screenshots/3-checkout.png" alt="Checkout showing the real price">
+      </div>
+      <p class="tiny" style="margin-top:10px">Store screenshots use a demo store. On real Amazon.in pages, the extension lowered product, M.R.P. and cart-sidebar prices as designed.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 8. BUSINESS MODEL -->
+<section class="slide">
+  <div class="pageno">08</div>
+  <h1>How a free extension can make money</h1>
+  <p class="muted" style="margin-top:10px;font-size:21px">v1 is free on purpose: earn trust and installs first. These are the options once people rely on it.</p>
+  <table style="margin-top:28px">
+    <tr><th style="width:17%">Option</th><th style="width:33%">How it works</th><th style="width:12%">Fit</th><th>Watch out for</th></tr>
+    <tr><td class="rowh">Free (today)</td><td>Everything free; grow installs and ratings</td><td><span class="pill g">Now</span></td><td>No revenue, but ₹0 running cost makes this sustainable</td></tr>
+    <tr><td class="rowh">Pro, one-time ₹99</td><td>Per-person presets ("Papa", "Dadi"), festival themes, Gift Link shortlists</td><td><span class="pill g">High</span></td><td>Must not lock the core feature or the real-checkout rule</td></tr>
+    <tr><td class="rowh">Gifting partnerships</td><td>Festive campaigns with gift-wrap, greeting or delivery brands, shown in the popup only during gifting seasons</td><td><span class="pill a">Medium</span></td><td>Must stay clearly labelled and opt-in; no injected ads on store pages</td></tr>
+    <tr><td class="rowh">Affiliate links</td><td>Earn a commission when a softened-price purchase completes</td><td><span class="pill r">Avoid</span></td><td>Chrome policy restricts affiliate injection, and it would break the "never touches your order" promise</td></tr>
+  </table>
+  <div class="grid" style="grid-template-columns:1fr 1fr 1fr;margin-top:30px">
+    <div class="card green"><h3>Costs today</h3><p class="small">₹450 one-time store fee. No servers, no APIs. The cost of each extra user is effectively ₹0.</p></div>
+    <div class="card"><h3>Illustrative Pro scenario</h3><p class="small">10,000 installs × 3% buy Pro × ₹99 = <b>₹29,700</b>. This is an assumption to test, not a forecast.</p></div>
+    <div class="card amber"><h3>The rule we won't break</h3><p class="small">No business model may hide the real price at payment or touch the order. That rule is the product.</p></div>
+  </div>
+  <div class="sources">Reference: <a href="https://developer.chrome.com/docs/webstore/program-policies/affiliate-ads">Chrome Web Store policy: affiliate ads</a></div>
+</section>
+
+<!-- 9. METRICS, RISKS, NEXT -->
+<section class="slide">
+  <div class="pageno">09</div>
+  <h1>How we measure success, and what could go wrong</h1>
+  <div class="grid" style="grid-template-columns:1.1fr 1fr;gap:40px;margin-top:28px">
+    <div>
+      <div class="card dark" style="padding:22px 28px">
+        <p style="font-size:15px;letter-spacing:1.5px;color:#9fe0b8;font-weight:700">NORTH STAR METRIC</p>
+        <p style="font-size:26px;color:#fff;font-weight:700;margin-top:4px">Weekly users during gifting seasons</p>
+        <p class="small" style="margin-top:6px">People with the extension installed and active in the weeks around Diwali, Rakhi, Mother's and Father's Day</p>
+      </div>
+      <table style="margin-top:20px">
+        <tr><th>Stage</th><th>Metric</th><th>Source</th></tr>
+        <tr><td class="rowh">Discover</td><td>Store page views → install rate</td><td>Store dashboard</td></tr>
+        <tr><td class="rowh">Keep</td><td>Uninstalls within 30 days; users kept between festivals</td><td>Store dashboard</td></tr>
+        <tr><td class="rowh">Love</td><td>Star rating (target ≥ 4.3), reviews, shares</td><td>Store listing</td></tr>
+        <tr><td class="rowh">Health</td><td>Stores where prices stop changing after a site update</td><td>Weekly manual check</td></tr>
+        <tr><td class="rowh">Guardrail</td><td>Zero reports of a wrong price at checkout</td><td>Reviews, support email</td></tr>
+      </table>
+      <p class="tiny" style="margin-top:10px">Price Softener collects no data by design, so all metrics come from the Chrome Web Store dashboard and public reviews, not in-app tracking.</p>
+    </div>
+    <div>
+      <h2>What could go wrong</h2>
+      <table>
+        <tr><th>Risk</th><th>Fix</th></tr>
+        <tr><td><b>Misuse:</b> installed on someone else's laptop to trick them</td><td>Real price always at checkout; clear "responsible use" note</td></tr>
+        <tr><td><b>Sites change layout</b>, prices stop softening</td><td>Weekly checks; quick updates per store</td></tr>
+        <tr><td><b>Mobile gap:</b> most Indian shopping happens in apps</td><td>Focus on family laptop moments; Gift Link (v2) for mobile</td></tr>
+        <tr><td><b>Seasonal use:</b> uninstalled after Diwali</td><td>Year-round gifting reminders; birthdays and anniversaries</td></tr>
+      </table>
+      <h2 style="margin-top:22px">What's next</h2>
+      <ul class="small">
+        <li>Survey 50 buyers to validate the segment and pain points</li>
+        <li>Diwali launch push: LinkedIn, Instagram reel, WhatsApp</li>
+        <li>Publish on Microsoft Edge Add-ons (same code)</li>
+        <li>Build Gift Link for families who live apart</li>
+      </ul>
+    </div>
+  </div>
+  <div style="position:absolute;left:80px;right:80px;bottom:40px;text-align:center">
+    <p style="font-size:24px;color:var(--muted)">Helping Indian families believe that a gift is about love, not the price tag:</p>
+    <p style="font-size:32px;font-weight:800;color:var(--green);margin-top:4px">"Gift them the phone, not the price shock."</p>
+  </div>
+</section>
+
+</body>
+</html>
