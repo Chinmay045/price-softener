@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Price Softener – Gift Price Privacy",
   "short_name": "Price Softener",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Keep gift prices private while shopping with family on Indian stores. Checkout and payment always show the real price.",
   "icons": {
     "16": "icons/icon16.png",

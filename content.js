@@ -71,6 +71,8 @@
   // <span class="a-price"><span class="a-offscreen">₹1,29,999.00</span>
   //   <span><span class="a-price-symbol">₹</span><span class="a-price-whole">1,29,999<span class="a-price-decimal">.</span></span>
   //   <span class="a-price-fraction">00</span></span></span>
+  // On newer product pages the main "price to pay" leaves .a-offscreen empty
+  // (and may have no fraction), so the amount is read from the visible digits.
 
   function directText(el) {
     if (!el) return null;
@@ -80,21 +82,29 @@
     return null;
   }
 
-  function handleAmazonPrice(el) {
-    const offNode = directText(el.querySelector('.a-offscreen'));
-    const wholeNode = directText(el.querySelector('.a-price-whole'));
-    if (!offNode || !wholeNode) return;
+  function amazonAmount(offNode, wholeNode, fracNode) {
+    const offMatch = offNode && originalOf(offNode).match(/\d[\d,]*(?:\.\d+)?/);
+    if (offMatch) return parseAmount(offMatch[0]);
+    const whole = originalOf(wholeNode).replace(/\D/g, '');
+    if (!whole) return NaN;
+    const frac = fracNode ? originalOf(fracNode).replace(/\D/g, '') : '';
+    return parseFloat(frac ? whole + '.' + frac : whole);
+  }
 
-    const numMatch = originalOf(offNode).match(/\d[\d,]*(?:\.\d+)?/);
-    if (!numMatch) return;
-    const n = parseAmount(numMatch[0]);
+  function handleAmazonPrice(el) {
+    const wholeNode = directText(el.querySelector('.a-price-whole'));
+    if (!wholeNode) return;
+    const offNode = directText(el.querySelector('.a-offscreen'));
+    const fracNode = directText(el.querySelector('.a-price-fraction'));
+
+    const n = amazonAmount(offNode, wholeNode, fracNode);
+    if (!isFinite(n)) return;
     const low = lowerAmount(n, settings);
 
-    applyTo(offNode, (orig) => maskString(orig, settings));
+    if (offNode) applyTo(offNode, (orig) => maskString(orig, settings));
     applyTo(wholeNode, (orig) =>
       low === n ? orig : formatINR(Math.floor(low), 0)
     );
-    const fracNode = directText(el.querySelector('.a-price-fraction'));
     if (fracNode) {
       applyTo(fracNode, (orig) =>
         low === n ? orig : String(Math.round((low % 1) * 100)).padStart(2, '0')
