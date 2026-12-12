@@ -41,8 +41,8 @@ Changes how product prices are displayed on shopping sites so the user can keep 
 
 ## Permission justifications
 - storage: saves the user's chosen percentage, on/off switch and display options.
-- scripting: lets the extension run its price display script on shopping sites the user enables from the popup ("Enable on this site").
-- activeTab: lets the popup read the address of the current tab when the user opens it, to show whether the extension works on that site and offer "Enable on this site".
+- scripting: runs the extension's price display script on shopping sites the user turns on with "Enable on this site" in the popup. When the user opens the popup, it is also used to check which currency the current page's prices are in, so the popup's example price is shown in that currency. Nothing is collected or sent anywhere.
+- activeTab: when the user clicks the extension icon, lets the popup see the current tab's address and the currency its prices use, to show whether the extension works on that site, offer "Enable on this site", and show the example price in the right currency. Only for that tab, only after the user clicks.
 - Host permissions (the listed shopping sites): needed to read and change the price text shown on those pages.
 - Optional host permissions (https://*/*, http://*/*): never granted at install. Requested for one site at a time, only when the user clicks "Enable on this site" in the popup, so the price display works on that shop. The user can remove a site at any time.
 
