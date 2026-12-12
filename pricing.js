@@ -7,7 +7,8 @@
     percent: 25,        // how much lower prices should look
     natural: true,      // round to believable endings like 84,999 or 14.99
     minAmount: 1000,    // leave small amounts alone; stored in rupees, see RATES
-    realInCart: false   // also show real prices on the cart page
+    realInCart: false,  // also show real prices on the cart page
+    currency: 'auto'    // popup's display currency: 'auto' or a code like 'INR'
   };
 
   // Rough value of one unit in rupees. Only used to decide whether a price is

@@ -78,7 +78,8 @@ Price Softener lets you browse together while the conversation stays on what the
 | Show prices lower by | 25% | How much lower prices should look (0–90%) |
 | Round to natural endings | On | Rounds to prices like ₹24,999 or $969.99, keeping the original cents |
 | Show real prices in the cart too | Off | Shows real prices on the cart page as well |
-| Only change prices above | about ₹1,000 | Leaves smaller amounts untouched; shown in your own currency |
+| Currency | Auto | Currency for the popup's sample price and the limit below. Auto uses the prices on the page you're viewing, then the site's country domain, then your location (time zone). Pages are always softened in their own currency. |
+| Only change prices above | about ₹1,000 | Leaves smaller amounts untouched; shown in the currency above |
 
 You can change the keyboard shortcut at `chrome://extensions/shortcuts`.
 

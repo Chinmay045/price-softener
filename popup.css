@@ -36,6 +36,16 @@ input[type="number"] {
   border-radius: 4px;
 }
 
+select {
+  max-width: 170px;
+  padding: 3px 4px;
+  border: 1px solid #c8ccd1;
+  border-radius: 4px;
+  font: inherit;
+  background: #fff;
+}
+.field .row + .row { margin-top: 6px; }
+
 .check { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
 .check input { accent-color: #2f6f4f; }
 
