@@ -5,7 +5,7 @@
 <h1 align="center">Price Softener</h1>
 
 <p align="center">
-  <b>Keep gift prices private while shopping with family on Indian stores.</b><br>
+  <b>Keep gift prices private while shopping with family, in any currency.</b><br>
   A Chrome extension that shows a softer, lower price on product pages, while checkout and payment always show the real one.
 </p>
 
@@ -20,32 +20,30 @@ Price Softener lets you browse together while the conversation stays on what the
 ## Features
 
 - **Adjustable reduction**: show prices 0–90% lower using a slider
-- **Natural-looking prices**: rounded to believable endings, so ₹97,499 shows as ₹96,999
+- **Any currency**: ₹, $, €, £, ¥, AED, CHF, R$ and many more, written the way each country writes them (₹1,29,999 · $1,299.99 · 1.299,99 € · 1 299,00 €)
+- **Natural-looking prices**: rounded to believable endings, so ₹97,499 shows as ₹96,999 and $974.99 shows as $969.99
 - **Consistent discounts**: M.R.P. and savings amounts are lowered by the same percentage, so "13% off" still adds up
-- **Leaves small amounts alone**: delivery fees and prices below a limit you set (default ₹1,000) are not changed
+- **Leaves small amounts alone**: delivery fees and prices below a limit you set (default about ₹1,000, or the same in your currency) are not changed
 - **Instant on/off**: press <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>H</kbd>, or use the switch in the popup
 - **Real price at payment**: checkout, address and payment pages always show the actual price, and this cannot be turned off
+- **Any shop, your choice**: open the popup on any shopping site and click **Enable on this site**
+- **Discreet**: nothing is added to the page; the softened price looks like the shop's own. Unpin the icon to keep it out of sight
 - **Private**: no account, no tracking, no data collection
 
-## Supported stores
+## Where it works
 
-| Store | Website |
+**Automatically** on these shops:
+
+| Region | Shops |
 |---|---|
-| Amazon India | amazon.in |
-| Flipkart | flipkart.com |
-| Croma | croma.com |
-| Reliance Digital | reliancedigital.in |
-| Vijay Sales | vijaysales.com |
-| Tata CLiQ | tatacliq.com |
-| JioMart | jiomart.com |
-| Myntra | myntra.com |
-| AJIO | ajio.com |
-| Nykaa | nykaa.com |
+| India | Amazon.in, Flipkart, Croma, Reliance Digital, Vijay Sales, Tata CLiQ, JioMart, Myntra, AJIO, Nykaa |
+| Amazon worldwide | .com, .co.uk, .de, .fr, .it, .es, .nl, .se, .pl, .com.be, .ca, .com.mx, .com.br, .com.au, .co.jp, .sg, .ae, .sa, .eg, .com.tr |
+| eBay | .com, .co.uk, .de, .com.au, .ca, .fr, .it, .es |
+| Others | Walmart (US, CA), Target, Best Buy (US, CA), Costco, Etsy, AliExpress, Noon, Argos, Currys, John Lewis |
 
-Prices in ₹, `Rs.` and `INR` formats are recognised, including Indian digit grouping (₹1,29,999).
+**On any other shop:** click the extension icon and press **Enable on this site**. Chrome asks you to allow that one site, and prices there are softened from then on. Use **Remove** in the same place to switch a site off again. The extension never runs on sites you haven't chosen, so your bank, bills and other pages are never touched.
 
-> **Tested:** Amazon.in and Flipkart price formats.
-> **Not yet tested:** the other eight stores. If prices don't change on one of them, please [open an issue](../../issues).
+> **Tested** with mock pages for Amazon's price widget (India, US, Germany), split prices such as `$` + `1,299` + `99`, and rupee, dollar, euro, yen and dirham formats. Real shop layouts change often: if prices don't change on a shop, please [open an issue](../../issues).
 
 ## Installation
 
@@ -66,10 +64,11 @@ Prices in ₹, `Rs.` and `INR` formats are recognised, including Indian digit gr
 
 ## How to use
 
-1. Click the ₹ icon in the toolbar.
-2. Drag the slider to choose how much lower prices should look. Open tabs update straight away.
-3. Browse product pages with your family as usual.
-4. Add to cart and go to checkout. The real price is shown there, and that is the amount you pay.
+1. Click the ₹ icon in the toolbar (or in the puzzle-piece menu if it's unpinned).
+2. On a shop that isn't in the list above, press **Enable on this site**.
+3. Drag the slider to choose how much lower prices should look. Open tabs update straight away.
+4. Browse product pages with your family as usual.
+5. Add to cart and go to checkout. The real price is shown there, and that is the amount you pay.
 
 ### Settings
 
@@ -77,18 +76,20 @@ Prices in ₹, `Rs.` and `INR` formats are recognised, including Indian digit gr
 |---|---|---|
 | On/off switch | On | Turns price softening on or off |
 | Show prices lower by | 25% | How much lower prices should look (0–90%) |
-| Round to natural endings | On | Rounds to prices like ₹24,999 or ₹1,499 |
+| Round to natural endings | On | Rounds to prices like ₹24,999 or $969.99, keeping the original cents |
 | Show real prices in the cart too | Off | Shows real prices on the cart page as well |
-| Only change prices above ₹ | 1,000 | Leaves smaller amounts untouched |
+| Only change prices above | about ₹1,000 | Leaves smaller amounts untouched; shown in your own currency |
 
 You can change the keyboard shortcut at `chrome://extensions/shortcuts`.
 
 ## How it works
 
-- A content script finds price text on the page and rewrites what is **displayed**. It handles Amazon's split price widget (whole and fraction shown separately), plain text prices, and prices that load after the page opens.
+- A content script finds price text on the page and rewrites what is **displayed**, keeping the page's own number style (separators, decimals, symbol position). It handles Amazon's price widget, prices split over several elements (`$` + `1,299` + `99`), plain text prices, and prices that load later.
+- New prices are changed before the page is drawn, so the real price doesn't flash on screen.
 - The real price of every changed element is remembered, so switching off or changing the percentage restores the page exactly.
 - Nothing is sent to the store. Your cart, order and payment are never touched.
-- Pages whose address contains `checkout`, `payment`, `pay`, `shipping` or `address`, plus Amazon's `/gp/buy` and `/cpe` pages, are always left showing real prices.
+- Pages whose address looks like checkout, payment, billing, shipping, address or order confirmation (including `pay.` / `checkout.` subdomains and Amazon's `/gp/buy` and `/cpe` pages), and any page with a card-number field, always show real prices.
+- Sites added with **Enable on this site** use Chrome's optional site access, granted one site at a time.
 
 ## Project structure
 
@@ -97,7 +98,7 @@ price-softener/
 ├── manifest.json       Extension configuration (Manifest V3)
 ├── pricing.js          Shared price detection and lowering logic
 ├── content.js          Rewrites prices on store pages; checkout detection
-├── background.js       Default settings and keyboard shortcut
+├── background.js       Default settings, shortcut, sites enabled from the popup
 ├── popup.html/.css/.js Settings popup
 ├── icons/              Extension icons (16, 32, 48, 128 px)
 └── store/              Chrome Web Store listing text and privacy policy
@@ -105,8 +106,10 @@ price-softener/
 
 ## Adding another store
 
+Users can add any shop themselves with **Enable on this site**. To make a shop work automatically for everyone:
+
 1. Add the site to `content_scripts.matches` in [`manifest.json`](manifest.json).
-2. If its checkout or payment addresses don't contain `checkout`, `payment`, `pay`, `shipping` or `address`, add a pattern to `isPaymentPage()` in [`content.js`](content.js).
+2. If its checkout or payment addresses aren't caught by `isPaymentPage()` in [`content.js`](content.js), add a pattern there.
 3. Reload the extension at `chrome://extensions` and check a product page **and** the checkout page.
 
 ## Building for the Chrome Web Store

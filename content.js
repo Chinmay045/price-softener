@@ -1,35 +1,55 @@
 (() => {
-  const { DEFAULTS, parseAmount, lowerAmount, formatINR, maskString } = self.PriceSoftener;
+  // The script can be both registered and injected into the same tab; run once.
+  if (self.__priceSoftenerLoaded) return;
+  self.__priceSoftenerLoaded = true;
+
+  const { DEFAULTS, PRICE_ONLY_RE, HINT_RE, maskString, parseNumber,
+          formatNumber, lowerAmount, currencyOf } = self.PriceSoftener;
 
   let settings = { ...DEFAULTS };
+  let ready = false;     // don't touch anything until the real settings are loaded
+  let stopped = false;   // site access was removed from the popup
+
   // Every text node we changed -> its real text and the text we wrote.
   const touched = new Map();
+  // Text nodes that belong to a price split over several elements -> that element.
+  const ownerOf = new WeakMap();
 
-  const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEXTAREA', 'INPUT', 'SELECT']);
+  const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEXTAREA', 'INPUT', 'SELECT', 'OPTION']);
 
   // ---------- which pages stay real ----------
 
+  function hasPaymentFields() {
+    return !!document.querySelector(
+      'input[autocomplete^="cc-"], input[name*="cardnumber" i], input[name*="card_number" i], ' +
+      'input[id*="cardnumber" i], iframe[title*="card number" i], iframe[src*="checkoutshopper"]'
+    );
+  }
+
   function isPaymentPage() {
     const { hostname, pathname } = location;
-    if (hostname.includes('amazon')) {
-      return /^\/(gp\/buy|checkout|cpe|gp\/checkoutportal|ap\/|gp\/cart\/desktop\/go-to-checkout)/.test(pathname);
+    if (/(^|\.)amazon\./.test(hostname)) {
+      if (/^\/(gp\/buy|checkout|cpe|gp\/checkoutportal|ap\/|gp\/cart\/desktop\/go-to-checkout)/.test(pathname)) return true;
+    } else if (hostname.includes('flipkart')) {
+      if (/\/(checkout|payments?)(\/|$)/.test(pathname)) return true;
+    } else {
+      if (/^(pay|checkout|secure|payment|payments)\./.test(hostname)) return true;
+      // Anything that looks like checkout, address, payment, billing or order confirmation.
+      if (/checkout|payment|\/pay(\/|$)|place-?order|shipping|\/address|billing|trade\/confirm|order\/confirm|\/confirm(ation)?(\/|$)/i.test(pathname)) return true;
     }
-    if (hostname.includes('flipkart')) {
-      return /\/(checkout|payments?)(\/|$)/.test(pathname);
-    }
-    // Other stores: anything that looks like checkout, address, payment or order placement.
-    return /checkout|payment|\/pay(\/|$)|place-?order|shipping|\/address/i.test(pathname);
+    // On any site: a card-number field means this is where money is paid.
+    return hasPaymentFields();
   }
 
   function isCartPage() {
     const { hostname, pathname } = location;
-    if (hostname.includes('amazon')) return /^\/(gp\/cart|cart)/.test(pathname);
+    if (/(^|\.)amazon\./.test(hostname)) return /^\/(gp\/cart|cart)/.test(pathname);
     if (hostname.includes('flipkart')) return /^\/viewcart/.test(pathname);
-    return /\/(cart|bag|viewcart|checkout\/cart)(\/|$)/i.test(pathname);
+    return /\/(cart|bag|basket|trolley|viewcart|shopping-?cart|checkout\/cart)(\/|\.|$)/i.test(pathname);
   }
 
   function isActive() {
-    if (!settings.enabled) return false;
+    if (!ready || stopped || !settings.enabled) return false;
     if (isPaymentPage()) return false;
     if (settings.realInCart && isCartPage()) return false;
     return true;
@@ -67,12 +87,20 @@
     }
   }
 
-  // ---------- Amazon's split price widget ----------
+  function textNodesOf(el) {
+    const out = [];
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    while (w.nextNode()) out.push(w.currentNode);
+    return out;
+  }
+
+  const DIGITS_RE = /\d(?:[\d,.'’   ]*\d)?/;
+
+  // ---------- Amazon's price widget (all Amazon countries) ----------
   // <span class="a-price"><span class="a-offscreen">₹1,29,999.00</span>
   //   <span><span class="a-price-symbol">₹</span><span class="a-price-whole">1,29,999<span class="a-price-decimal">.</span></span>
   //   <span class="a-price-fraction">00</span></span></span>
-  // On newer product pages the main "price to pay" leaves .a-offscreen empty
-  // (and may have no fraction), so the amount is read from the visible digits.
+  // The main "price to pay" may leave .a-offscreen empty; then the visible digits are used.
 
   function directText(el) {
     if (!el) return null;
@@ -82,96 +110,190 @@
     return null;
   }
 
-  function amazonAmount(offNode, wholeNode, fracNode) {
-    const offMatch = offNode && originalOf(offNode).match(/\d[\d,]*(?:\.\d+)?/);
-    if (offMatch) return parseAmount(offMatch[0]);
-    const whole = originalOf(wholeNode).replace(/\D/g, '');
-    if (!whole) return NaN;
-    const frac = fracNode ? originalOf(fracNode).replace(/\D/g, '') : '';
-    return parseFloat(frac ? whole + '.' + frac : whole);
-  }
-
   function handleAmazonPrice(el) {
     const wholeNode = directText(el.querySelector('.a-price-whole'));
-    if (!wholeNode) return;
+    if (!wholeNode) return false;
     const offNode = directText(el.querySelector('.a-offscreen'));
     const fracNode = directText(el.querySelector('.a-price-fraction'));
+    const symEl = el.querySelector('.a-price-symbol');
+    const symbol = symEl ? symEl.textContent.trim() : '';
 
-    const n = amazonAmount(offNode, wholeNode, fracNode);
-    if (!isFinite(n)) return;
-    const low = lowerAmount(n, settings);
+    const wholeStyle = parseNumber(originalOf(wholeNode).trim()).style;
+    const whole = originalOf(wholeNode).replace(/\D/g, '');
+    if (!whole) return false;
+    const fracDigits = fracNode ? originalOf(fracNode).replace(/\D/g, '') : '';
+    const n = parseFloat(whole + (fracDigits ? '.' + fracDigits : ''));
+    const decimals = fracDigits.length;
+    const low = lowerAmount(n, settings, currencyOf(symbol || '₹'), decimals);
 
+    for (const node of [wholeNode, fracNode, offNode]) if (node) ownerOf.set(node, el);
     if (offNode) applyTo(offNode, (orig) => maskString(orig, settings));
     applyTo(wholeNode, (orig) =>
-      low === n ? orig : formatINR(Math.floor(low), 0)
+      low === n ? orig : orig.replace(DIGITS_RE, formatNumber(Math.floor(low), { ...wholeStyle, decimals: 0 }))
     );
     if (fracNode) {
       applyTo(fracNode, (orig) =>
-        low === n ? orig : String(Math.round((low % 1) * 100)).padStart(2, '0')
+        low === n ? orig : orig.replace(/\d+/, String(Math.round((low % 1) * Math.pow(10, decimals))).padStart(decimals, '0'))
       );
     }
+    return true;
+  }
+
+  // ---------- prices split over several elements on other shops ----------
+  // e.g. <span>$</span><span>1,299</span><sup>99</sup>  or  <b>1.299</b><span>,99 €</span>
+
+  function originalTextOf(el) {
+    return textNodesOf(el).map(originalOf).join('');
+  }
+
+  // Reads a price spread over an element's text nodes, or returns null.
+  function readSplit(el) {
+    const nodes = textNodesOf(el);
+    const digitNodes = nodes.filter((t) => /\d/.test(originalOf(t)));
+    if (!digitNodes.length || digitNodes.length > 2) return null;
+    let text = originalTextOf(el);
+    if (text.length > 40) return null;
+    // "$" + "19" + "99" (cents in their own element, no decimal point): read as 19.99.
+    const centsWithoutPoint = digitNodes.length === 2 && /^\d{2}$/.test(originalOf(digitNodes[1]).trim());
+    if (centsWithoutPoint) text = text.replace(/(\d)(\s*)(\d{2})(\s*)$/, '$1.$3');
+    const m = text.match(PRICE_ONLY_RE);
+    if (!m) return null;
+    const token = m[1] !== undefined ? m[1] : m[6];
+    const num = m[1] !== undefined ? m[3] : m[4];
+    return { nodes, digitNodes, token, num, centsWithoutPoint };
+  }
+
+  function findSplitPrice(node) {
+    let el = node.parentElement;
+    for (let depth = 0; el && depth < 4; depth++, el = el.parentElement) {
+      if (el.closest('.a-price')) return null;
+      if (el.textContent.length > 60) return null;
+      const info = readSplit(el);
+      if (!info) continue;
+      // A price that sits whole in this one text node is handled as plain text.
+      if (info.digitNodes.length === 1 && info.digitNodes[0] === node) return null;
+      return el;
+    }
+    return null;
+  }
+
+  function handleSplitPrice(el) {
+    const info = readSplit(el);
+    if (!info) return;
+    const { nodes, digitNodes, token, num, centsWithoutPoint } = info;
+    const { value, style } = parseNumber(num);
+    const low = lowerAmount(value, settings, currencyOf(token), style.decimals);
+    for (const t of nodes) ownerOf.set(t, el);
+
+    if (digitNodes.length === 1) {
+      applyTo(digitNodes[0], (orig) =>
+        low === value ? orig : orig.replace(DIGITS_RE, formatNumber(low, style)));
+      return;
+    }
+    // Two digit groups: whole part, then cents.
+    const [wholeNode, centsNode] = digitNodes;
+    const decimals = Math.max(style.decimals, 1);
+    applyTo(wholeNode, (orig) => {
+      if (low === value) return orig;
+      const wholeStyle = { ...style, decimals: 0 };
+      return orig.replace(DIGITS_RE, formatNumber(Math.floor(low), wholeStyle));
+    });
+    applyTo(centsNode, (orig) => {
+      if (low === value) return orig;
+      const digits = (orig.match(/\d+/) || [''])[0];
+      const len = centsWithoutPoint ? digits.length : (digits.length || decimals);
+      const cents = String(Math.round((low % 1) * Math.pow(10, len))).padStart(len, '0');
+      return orig.replace(/\d+/, cents);
+    });
   }
 
   // ---------- scanning ----------
 
-  function scan() {
-    const root = document.body || document.documentElement;
-    if (!root) return;
+  function skippable(node) {
+    const parent = node.parentElement;
+    return !parent || SKIP_TAGS.has(parent.tagName) || parent.isContentEditable;
+  }
 
+  function processText(node) {
+    if (!node.isConnected || skippable(node)) return;
+    const owner = ownerOf.get(node);
+    if (owner && owner.isConnected) {
+      if (owner.classList.contains('a-price')) handleAmazonPrice(owner);
+      else handleSplitPrice(owner);
+      return;
+    }
+    const text = originalOf(node);
+    if (!HINT_RE.test(text)) return;
+    const split = findSplitPrice(node);
+    if (split) handleSplitPrice(split);
+    else applyTo(node, (orig) => maskString(orig, settings));
+  }
+
+  function processRoot(root) {
+    if (root.nodeType === Node.TEXT_NODE) return processText(root);
+    if (root.nodeType !== Node.ELEMENT_NODE) return;
+    const amazonParent = root.closest('.a-price');
+    if (amazonParent) handleAmazonPrice(amazonParent);
     root.querySelectorAll('.a-price').forEach(handleAmazonPrice);
 
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
       acceptNode(node) {
-        const parent = node.parentElement;
-        if (!parent || SKIP_TAGS.has(parent.tagName) || parent.isContentEditable) {
-          return NodeFilter.FILTER_REJECT;
-        }
-        const text = originalOf(node);
-        return /₹|Rs|INR/.test(text) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+        if (skippable(node)) return NodeFilter.FILTER_REJECT;
+        return HINT_RE.test(originalOf(node)) || ownerOf.has(node)
+          ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
       }
     });
     const nodes = [];
     while (walker.nextNode()) nodes.push(walker.currentNode);
-    for (const node of nodes) applyTo(node, (orig) => maskString(orig, settings));
+    nodes.forEach(processText);
+  }
 
+  function fullScan() {
+    if (!isActive()) {
+      if (touched.size) restoreAll();
+      return;
+    }
+    const root = document.body || document.documentElement;
+    if (root) processRoot(root);
     pruneDetached();
   }
 
-  function run() {
-    if (isActive()) scan();
-    else if (touched.size) restoreAll();
-  }
-
   let scheduled = false;
-  function schedule() {
+  function scheduleFullScan() {
     if (scheduled) return;
     scheduled = true;
-    setTimeout(() => {
-      scheduled = false;
-      run();
-    }, 120);
+    setTimeout(() => { scheduled = false; fullScan(); }, 250);
   }
 
   // ---------- wiring ----------
 
-  new MutationObserver(schedule).observe(document.documentElement, {
-    childList: true,
-    subtree: true,
-    characterData: true
-  });
+  // Changes are handled right away, before the page is painted, so the real
+  // price doesn't flash on screen. A slower full pass catches anything else.
+  new MutationObserver((records) => {
+    if (!isActive()) {
+      if (touched.size) restoreAll();
+      return;
+    }
+    for (const r of records) {
+      if (r.type === 'characterData') processText(r.target);
+      else r.addedNodes.forEach(processRoot);
+    }
+    scheduleFullScan();
+  }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
 
-  // Flipkart (and parts of Amazon) change pages without a reload.
+  // Many shops change pages without a reload.
   let lastHref = location.href;
   setInterval(() => {
     if (location.href !== lastHref) {
       lastHref = location.href;
-      schedule();
+      fullScan();
     }
   }, 400);
 
   chrome.storage.sync.get(DEFAULTS).then((stored) => {
     settings = stored;
-    schedule();
+    ready = true;
+    fullScan();
   });
 
   chrome.storage.onChanged.addListener((changes, area) => {
@@ -179,6 +301,14 @@
     for (const [key, { newValue }] of Object.entries(changes)) settings[key] = newValue;
     // A new percentage must be computed from the real prices, so start clean.
     restoreAll();
-    schedule();
+    fullScan();
+  });
+
+  // The popup asks open pages to show real prices again when a site is removed.
+  chrome.runtime.onMessage.addListener((msg) => {
+    if (msg && msg.type === 'price-softener:stop') {
+      stopped = true;
+      restoreAll();
+    }
   });
 })();

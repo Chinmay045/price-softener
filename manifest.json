@@ -2,15 +2,19 @@
   "manifest_version": 3,
   "name": "Price Softener – Gift Price Privacy",
   "short_name": "Price Softener",
-  "version": "1.0.1",
-  "description": "Keep gift prices private while shopping with family on Indian stores. Checkout and payment always show the real price.",
+  "version": "1.1.0",
+  "description": "Keep gift prices private while shopping with family. Works with prices in any currency. Checkout always shows the real price.",
   "icons": {
     "16": "icons/icon16.png",
     "32": "icons/icon32.png",
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   },
-  "permissions": ["storage"],
+  "permissions": [
+    "storage",
+    "scripting",
+    "activeTab"
+  ],
   "background": {
     "service_worker": "background.js"
   },
@@ -36,16 +40,65 @@
         "https://www.jiomart.com/*",
         "https://www.myntra.com/*",
         "https://www.ajio.com/*",
-        "https://www.nykaa.com/*"
+        "https://www.nykaa.com/*",
+        "https://www.amazon.com/*",
+        "https://www.amazon.co.uk/*",
+        "https://www.amazon.de/*",
+        "https://www.amazon.fr/*",
+        "https://www.amazon.it/*",
+        "https://www.amazon.es/*",
+        "https://www.amazon.nl/*",
+        "https://www.amazon.se/*",
+        "https://www.amazon.pl/*",
+        "https://www.amazon.com.be/*",
+        "https://www.amazon.ca/*",
+        "https://www.amazon.com.mx/*",
+        "https://www.amazon.com.br/*",
+        "https://www.amazon.com.au/*",
+        "https://www.amazon.co.jp/*",
+        "https://www.amazon.sg/*",
+        "https://www.amazon.ae/*",
+        "https://www.amazon.sa/*",
+        "https://www.amazon.eg/*",
+        "https://www.amazon.com.tr/*",
+        "https://www.ebay.com/*",
+        "https://www.ebay.co.uk/*",
+        "https://www.ebay.de/*",
+        "https://www.ebay.com.au/*",
+        "https://www.ebay.ca/*",
+        "https://www.ebay.fr/*",
+        "https://www.ebay.it/*",
+        "https://www.ebay.es/*",
+        "https://www.walmart.com/*",
+        "https://www.walmart.ca/*",
+        "https://www.target.com/*",
+        "https://www.bestbuy.com/*",
+        "https://www.bestbuy.ca/*",
+        "https://www.costco.com/*",
+        "https://www.etsy.com/*",
+        "https://www.aliexpress.com/*",
+        "https://www.noon.com/*",
+        "https://www.argos.co.uk/*",
+        "https://www.currys.co.uk/*",
+        "https://www.johnlewis.com/*"
       ],
-      "js": ["pricing.js", "content.js"],
+      "js": [
+        "pricing.js",
+        "content.js"
+      ],
       "run_at": "document_start"
     }
   ],
   "commands": {
     "toggle-prices": {
-      "suggested_key": { "default": "Alt+Shift+H" },
+      "suggested_key": {
+        "default": "Alt+Shift+H"
+      },
       "description": "Switch softened prices on/off"
     }
-  }
+  },
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://*/*"
+  ]
 }

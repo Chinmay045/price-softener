@@ -1,0 +1,28 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><style>
+h1 { font-size:60px; line-height:1.1; letter-spacing:-1px; margin-top:50px; }
+h1 em { font-style:normal; color:var(--green); }
+.lead { font-size:30px; line-height:1.45; color:var(--muted); margin-top:24px; }
+.pair { display:flex; gap:30px; margin-top:46px; }
+.card { flex:1; padding:34px 32px; }
+.label { font-size:24px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); }
+.label.g { color:var(--green); }
+.phone { width:110px; height:170px; border-radius:22px; background:#1d2630; padding:7px; margin:26px auto; box-shadow:0 12px 24px rgba(0,0,0,.22); }
+.phone div { width:100%; height:100%; border-radius:16px; background:linear-gradient(160deg,#6fb59a 0%,#2f6f4f 45%,#1b3b52 100%); }
+.amt { font-size:58px; font-weight:600; text-align:center; }
+.mrp { font-size:24px; color:var(--muted); text-align:center; margin-top:8px; }
+.real .amt { color:var(--ink); }
+.soft { outline:4px solid var(--green); }
+.soft .amt { color:var(--green); }
+.note { margin-top:40px; display:flex; flex-wrap:wrap; gap:18px; font-size:28px; }
+.note span { background:#fff; border-radius:40px; padding:18px 28px; align-self:flex-start; box-shadow:0 6px 18px rgba(31,77,55,.10); }
+</style></head><body><div class="page">
+<div class="brand"><img src="../../../icons/icon128.png">Price Softener</div>
+<h1>So I built a Chrome extension that <em>softens the price.</em></h1>
+<p class="lead">Same phone, same shop. Just a gentler number on screen while we shop together.</p>
+<div class="pair">
+  <div class="card real"><div class="label">What I pay</div><div class="phone"><div></div></div><div class="amt">₹1,29,999</div><div class="mrp">real price</div></div>
+  <div class="card soft"><div class="label g">What Papa sees</div><div class="phone"><div></div></div><div class="amt">₹73,999</div><div class="mrp">43% softer</div></div>
+</div>
+<div class="note"><span>✓ Only on my screen</span><span>✓ Real price at checkout, always</span></div>
+<div class="foot"><span>Peace at home, restored.</span><b>2 / 3</b></div>
+</div></body></html>
