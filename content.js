@@ -4,7 +4,7 @@
   self.__priceSoftenerLoaded = true;
 
   const { DEFAULTS, PRICE_ONLY_RE, HINT_RE, maskString, parseNumber,
-          formatNumber, lowerAmount, currencyOf } = self.PriceSoftener;
+          formatNumber, lowerAmount, currencyOf, partsOf } = self.PriceSoftener;
 
   let settings = { ...DEFAULTS };
   let ready = false;     // don't touch anything until the real settings are loaded
@@ -158,8 +158,8 @@
     if (centsWithoutPoint) text = text.replace(/(\d)(\s*)(\d{2})(\s*)$/, '$1.$3');
     const m = text.match(PRICE_ONLY_RE);
     if (!m) return null;
-    const token = m[1] !== undefined ? m[1] : m[6];
-    const num = m[1] !== undefined ? m[3] : m[4];
+    const { token, num, unit } = partsOf(m);
+    if (unit) return null;   // "2.5 lakh" split over elements: leave as plain text
     return { nodes, digitNodes, token, num, centsWithoutPoint };
   }
 

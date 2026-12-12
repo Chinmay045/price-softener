@@ -24,7 +24,9 @@
 
   // Symbols and local abbreviations -> currency code.
   const SYMBOLS = {
-    '₹': 'INR', 'Rs.': 'INR', 'Rs': 'INR', '₨': 'INR',
+    '₹': 'INR', '₨': 'INR', 'Rs.': 'INR', 'Rs': 'INR', 'RS.': 'INR', 'RS': 'INR',
+    'rs.': 'INR', 'rs': 'INR', 'R.s.': 'INR', 'inr': 'INR', 'Inr': 'INR',
+    'Rupees': 'INR', 'Rupee': 'INR', 'rupees': 'INR', 'rupee': 'INR', 'RUPEES': 'INR', 'RUPEE': 'INR',
     'US$': 'USD', 'US $': 'USD', '$': 'USD',
     'C$': 'CAD', 'CA$': 'CAD', 'A$': 'AUD', 'AU$': 'AUD', 'AU $': 'AUD',
     'NZ$': 'NZD', 'S$': 'SGD', 'HK$': 'HKD', 'NT$': 'TWD', 'R$': 'BRL', 'MX$': 'MXN',
@@ -46,9 +48,13 @@
   // Digits with optional grouping (1,29,999 / 1.299 / 1 299 / 1'299) and decimals.
   const NUM = `\\d{1,3}(?:[,.'’]\\d{2,3}|${SP}\\d{3})+(?:[.,]\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?`;
 
-  // Symbol before the number, or after it.
+  // Short forms after the number: ₹2.5 lakh, Rs 1.2 crore, $50K.
+  const UNITS = { lakh: 1e5, lakhs: 1e5, lac: 1e5, lacs: 1e5, L: 1e5, crore: 1e7, crores: 1e7, cr: 1e7, Cr: 1e7, k: 1e3, K: 1e3 };
+  const UNIT_SRC = Object.keys(UNITS).sort((a, b) => b.length - a.length).join('|');
+
+  // Symbol before the number (optionally with a short form), or after it.
   const PRICE_SRC =
-    `(?<![A-Za-z])(${TOKENS})(${SP}?)(${NUM})(?!\\d)` +
+    `(?<![A-Za-z])(${TOKENS})(${SP}?)(${NUM})(?!\\d)(?:(${SP}?)(${UNIT_SRC})\\.?(?![A-Za-z]))?` +
     `|(?<![\\d.,])(${NUM})(${SP}?)(${TOKENS})(?![A-Za-z])`;
   const PRICE_RE = new RegExp(PRICE_SRC, 'g');
   const PRICE_ONLY_RE = new RegExp(`^\\s*(?:${PRICE_SRC})\\s*$`);
@@ -128,23 +134,42 @@
   }
 
   // Softens one price given its currency token and number string.
-  function softenParts(token, num, s) {
+  function softenParts(token, num, s, unit) {
     const { value, style } = parseNumber(num);
+    if (unit && value < 1000) {
+      // "2.5 lakh": check the threshold on the full amount, keep the short form.
+      const mult = UNITS[unit.replace('.', '')] || 1;
+      if (lowerAmount(value * mult, s, currencyOf(token), 0) === value * mult) return null;
+      const v = value * (1 - s.percent / 100);
+      let out = v < 10 ? Math.round(v * 10) / 10 : Math.round(v);
+      out = Math.max(0.1, out);
+      const decimals = Number.isInteger(out) ? 0 : 1;
+      return out < value ? formatNumber(out, { ...style, decimals, dec: style.decimals ? style.dec : '.' }) : null;
+    }
     const low = lowerAmount(value, s, currencyOf(token), style.decimals);
     return low === value ? null : formatNumber(low, style);
   }
 
+  // Splits a PRICE_RE / PRICE_ONLY_RE match into its parts.
+  function partsOf(m) {
+    return m[1] !== undefined
+      ? { before: true, token: m[1], space: m[2], num: m[3], unitSpace: m[4] || '', unit: m[5] || '' }
+      : { before: false, token: m[8], space: m[7], num: m[6], unitSpace: '', unit: '' };
+  }
+
   function maskString(str, s) {
-    return str.replace(PRICE_RE, (match, t1, sp1, n1, n2, sp2, t2) => {
-      const out = softenParts(t1 !== undefined ? t1 : t2, t1 !== undefined ? n1 : n2, s);
-      if (out === null) return match;
-      return t1 !== undefined ? t1 + sp1 + out : out + sp2 + t2;
+    return str.replace(PRICE_RE, (...m) => {
+      const p = partsOf(m);
+      const out = softenParts(p.token, p.num, s, p.unit);
+      if (out === null) return m[0];
+      const rest = m[0].slice(m[0].indexOf(p.num, p.before ? p.token.length : 0) + p.num.length);
+      return p.before ? p.token + p.space + out + rest : out + p.space + p.token;
     });
   }
 
   root.PriceSoftener = {
     DEFAULTS, RATES, SYMBOLS, PRICE_RE, PRICE_ONLY_RE, HINT_RE,
-    currencyOf, parseNumber, formatNumber, lowerAmount, formatINR, softenParts, maskString,
+    currencyOf, parseNumber, formatNumber, lowerAmount, formatINR, softenParts, partsOf, maskString,
     parseAmount: (str) => parseNumber(String(str)).value
   };
 })(typeof self !== 'undefined' ? self : globalThis);
